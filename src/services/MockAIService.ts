@@ -39,8 +39,14 @@ export class MockAIService {
       buffer = await fs.readFile(fullPath);
     }
 
+    // Fetch OpenAI API Key from Database settings first, fallback to Env
+    const dbApiKeySetting = await prisma.systemSetting.findUnique({
+      where: { settingKey: 'openai_api_key' }
+    });
+    const apiKey = dbApiKeySetting?.settingValue || process.env.OPENAI_API_KEY;
+
     // Try Real OpenAI API OCR if API key is configured
-    if (process.env.OPENAI_API_KEY) {
+    if (apiKey) {
       console.log(`[AIService] Running live OpenAI Vision OCR for file: ${file.fileName}`);
       let imageBase64: string;
       let mimeType = file.fileType;
@@ -60,7 +66,7 @@ export class MockAIService {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`
+              'Authorization': `Bearer ${apiKey}`
             },
             body: JSON.stringify({
               model: 'gpt-4o-mini',

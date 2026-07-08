@@ -103,6 +103,11 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
 
+  // OpenAI API Key Configuration State
+  const [openaiApiKey, setOpenaiApiKey] = useState('');
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [isSavingKey, setIsSavingKey] = useState(false);
+
   useEffect(() => {
     setMounted(true);
     checkSession();
@@ -117,6 +122,9 @@ export default function App() {
       fetchAuditLogs();
       fetchDashboard();
       fetchDevDashboard();
+      if (user.roleId === 'developer') {
+        fetchSettings();
+      }
     }
   }, [user, activeTab]);
 
@@ -230,6 +238,39 @@ export default function App() {
         setDevDashboardData(data);
       }
     } catch (e) { console.error(e); }
+  };
+
+  const fetchSettings = async () => {
+    try {
+      const res = await fetch('/api/settings');
+      if (res.ok) {
+        const data = await res.json();
+        setOpenaiApiKey(data.openaiApiKey || '');
+      }
+    } catch (e) { console.error(e); }
+  };
+
+  const handleSaveApiKey = async () => {
+    try {
+      setIsSavingKey(true);
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ openaiApiKey })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        alert(data.message || 'บันทึกสำเร็จ');
+        fetchSettings();
+      } else {
+        const err = await res.json();
+        alert(err.error || 'เกิดข้อผิดพลาดในการบันทึก');
+      }
+    } catch (e) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+    } finally {
+      setIsSavingKey(false);
+    }
   };
 
   // Seeding trigger
@@ -1910,6 +1951,46 @@ export default function App() {
                 <h3 className="text-xl font-bold text-text-dark border-b pb-4 mb-6">
                   ตั้งค่า Feature Flags และแบบจำลองการรันระบบ AI
                 </h3>
+
+                {/* OpenAI API Key Setting Card */}
+                <div className="mb-8 border-b pb-6">
+                  <h4 className="font-bold text-sm text-text-dark uppercase mb-2">การตั้งค่าเชื่อมต่อ OpenAI API</h4>
+                  <p className="text-xs text-gray-500 mb-4">
+                    หากต้องการส่งไฟล์ภาพสลิปใบนำฝากเพื่อวิเคราะห์ด้วย AI จริงแบบไดนามิก ให้ทำการระบุคีย์ OpenAI API Key ของคุณที่ด้านล่างนี้ คีย์นี้จะถูกเข้ารหัสเก็บเป็นความลับในฐานข้อมูลของคุณ และส่งตรงไปที่ OpenAI API แบบ Serverless โดยตรง
+                  </p>
+                  
+                  <div className="max-w-xl">
+                    <label className="block text-[11px] font-bold text-gray-600 uppercase mb-2">OpenAI API Key (โมเดล gpt-4o-mini)</label>
+                    <div className="relative flex rounded-lg shadow-sm">
+                      <input
+                        type={showApiKey ? 'text' : 'password'}
+                        value={openaiApiKey}
+                        onChange={(e) => setOpenaiApiKey(e.target.value)}
+                        placeholder="sk-proj-..."
+                        className="block w-full border border-border-brick rounded-l-lg px-3 py-2 text-sm text-text-dark focus:ring-primary-brick focus:border-primary-brick focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowApiKey(!showApiKey)}
+                        className="inline-flex items-center px-3 border border-l-0 border-border-brick rounded-r-lg bg-gray-50 hover:bg-gray-100 text-gray-500 text-xs font-semibold"
+                      >
+                        {showApiKey ? 'ซ่อน' : 'แสดง'}
+                      </button>
+                    </div>
+                    
+                    <button
+                      onClick={handleSaveApiKey}
+                      disabled={isSavingKey}
+                      className="mt-3 inline-flex items-center px-4 py-2 border border-transparent text-xs font-bold rounded-lg shadow-sm text-white bg-primary-brick hover:bg-opacity-90 focus:outline-none disabled:opacity-50"
+                    >
+                      {isSavingKey ? 'กำลังบันทึก...' : 'บันทึก OpenAI API Key'}
+                    </button>
+                    
+                    <p className="text-[10px] text-gray-400 mt-2">
+                      💡 หากต้องการยกเลิกและปิดการทำงานของ AI จริง ให้เว้นช่องว่างไว้แล้วกดบันทึก ระบบจะปรับกลับไปใช้ AI OCR แบบจำลองให้โดยอัตโนมัติ
+                    </p>
+                  </div>
+                </div>
 
                 {/* AI Confidence switcher */}
                 <div className="mb-6 max-w-md">
