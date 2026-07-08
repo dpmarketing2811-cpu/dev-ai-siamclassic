@@ -53,10 +53,10 @@ export async function seedDatabase() {
 
   // 4. File Categories
   const categories = [
-    { id: 'PAYIN', name: 'ใบเพย์อิน + โน้ต', code: 'PAYIN', allowedExtensions: '.jpg,.jpeg,.png,.pdf', maxSizeMb: 10 },
-    { id: 'SALES', name: 'รายงานขายสิ้นวัน', code: 'SALES', allowedExtensions: '.xls,.xlsx,.csv,.pdf', maxSizeMb: 15 },
-    { id: 'RECEIVABLE', name: 'รายงานรับชำระหนี้', code: 'RECEIVABLE', allowedExtensions: '.xls,.xlsx,.csv,.pdf', maxSizeMb: 15 },
-    { id: 'CREDIT', name: 'รายงานเครดิต', code: 'CREDIT', allowedExtensions: '.xls,.xlsx,.csv,.pdf', maxSizeMb: 15 }
+    { id: 'PAYIN', name: 'ใบเพย์อิน + โน้ต', code: 'PAYIN', allowedExtensions: '.jpg,.jpeg,.png,.pdf,.xls,.xlsx,.csv', maxSizeMb: 10 },
+    { id: 'SALES', name: 'รายงานขายสิ้นวัน', code: 'SALES', allowedExtensions: '.jpg,.jpeg,.png,.pdf,.xls,.xlsx,.csv', maxSizeMb: 15 },
+    { id: 'RECEIVABLE', name: 'รายงานรับชำระหนี้', code: 'RECEIVABLE', allowedExtensions: '.jpg,.jpeg,.png,.pdf,.xls,.xlsx,.csv', maxSizeMb: 15 },
+    { id: 'CREDIT', name: 'รายงานเครดิต', code: 'CREDIT', allowedExtensions: '.jpg,.jpeg,.png,.pdf,.xls,.xlsx,.csv', maxSizeMb: 15 }
   ];
 
   for (const c of categories) {

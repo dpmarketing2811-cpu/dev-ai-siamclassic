@@ -107,6 +107,7 @@ export default function App() {
   const [openaiApiKey, setOpenaiApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
   const [isSavingKey, setIsSavingKey] = useState(false);
+  const [isTestingKey, setIsTestingKey] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -270,6 +271,28 @@ export default function App() {
       alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
     } finally {
       setIsSavingKey(false);
+    }
+  };
+
+  const handleTestApiKey = async () => {
+    try {
+      setIsTestingKey(true);
+      const res = await fetch('/api/settings/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ openaiApiKey })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        alert(data.message);
+      } else {
+        const err = await res.json();
+        alert(err.message || 'การทดสอบคีย์ล้มเหลว');
+      }
+    } catch (e) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์เพื่อทดสอบ');
+    } finally {
+      setIsTestingKey(false);
     }
   };
 
@@ -1025,10 +1048,10 @@ export default function App() {
               {/* 4 File Categories Upload Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 {[
-                  { code: 'PAYIN', name: 'หมวดที่ 1: ใบเพย์อิน + โน้ต', desc: 'สลิปใบเสร็จนำฝากและโน้ตชี้แจง (JPG, PDF, PNG)', accept: '.pdf,.png,.jpg,.jpeg' },
-                  { code: 'SALES', name: 'หมวดที่ 2: รายงานขายสิ้นวัน', desc: 'ตารางรายงานสรุปยอดขาย (XLSX, CSV, PDF)', accept: '.xlsx,.csv,.pdf' },
-                  { code: 'RECEIVABLE', name: 'หมวดที่ 3: รายงานรับชำระหนี้', desc: 'รายงานเก็บเงินลูกหนี้ประจำวัน (XLSX, CSV, PDF)', accept: '.xlsx,.csv,.pdf' },
-                  { code: 'CREDIT', name: 'หมวดที่ 4: รายงานเครดิต', desc: 'รายงานการเปิดบัญชีเชื่อและวงเงินเครดิต (XLSX, CSV, PDF)', accept: '.xlsx,.csv,.pdf' }
+                  { code: 'PAYIN', name: 'หมวดที่ 1: ใบเพย์อิน + โน้ต', desc: 'สลิปใบเสร็จนำฝากและโน้ตชี้แจง (JPG, PDF, PNG)', accept: '.pdf,.png,.jpg,.jpeg,.xlsx,.xls,.csv' },
+                  { code: 'SALES', name: 'หมวดที่ 2: รายงานขายสิ้นวัน', desc: 'ตารางรายงานสรุปยอดขาย (XLSX, CSV, PDF, รูปภาพ)', accept: '.pdf,.png,.jpg,.jpeg,.xlsx,.xls,.csv' },
+                  { code: 'RECEIVABLE', name: 'หมวดที่ 3: รายงานรับชำระหนี้', desc: 'รายงานเก็บเงินลูกหนี้ประจำวัน (XLSX, CSV, PDF, รูปภาพ)', accept: '.pdf,.png,.jpg,.jpeg,.xlsx,.xls,.csv' },
+                  { code: 'CREDIT', name: 'หมวดที่ 4: รายงานเครดิต', desc: 'รายงานการเปิดบัญชีเชื่อและวงเงินเครดิต (XLSX, CSV, PDF, รูปภาพ)', accept: '.pdf,.png,.jpg,.jpeg,.xlsx,.xls,.csv' }
                 ].map((cat) => {
                   const file = uploadedFiles.find(f => f.categoryCode === cat.code);
                   const progress = uploadingProgress[cat.code] || 0;
@@ -1978,13 +2001,23 @@ export default function App() {
                       </button>
                     </div>
                     
-                    <button
-                      onClick={handleSaveApiKey}
-                      disabled={isSavingKey}
-                      className="mt-3 inline-flex items-center px-4 py-2 border border-transparent text-xs font-bold rounded-lg shadow-sm text-white bg-primary-brick hover:bg-opacity-90 focus:outline-none disabled:opacity-50"
-                    >
-                      {isSavingKey ? 'กำลังบันทึก...' : 'บันทึก OpenAI API Key'}
-                    </button>
+                    <div className="mt-3 flex gap-2">
+                      <button
+                        onClick={handleSaveApiKey}
+                        disabled={isSavingKey || isTestingKey}
+                        className="inline-flex items-center px-4 py-2 border border-transparent text-xs font-bold rounded-lg shadow-sm text-white bg-primary-brick hover:bg-opacity-90 focus:outline-none disabled:opacity-50"
+                      >
+                        {isSavingKey ? 'กำลังบันทึก...' : 'บันทึก OpenAI API Key'}
+                      </button>
+                      
+                      <button
+                        onClick={handleTestApiKey}
+                        disabled={isTestingKey || isSavingKey}
+                        className="inline-flex items-center px-4 py-2 border border-border-brick text-xs font-bold rounded-lg shadow-sm text-text-dark bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50"
+                      >
+                        {isTestingKey ? 'กำลังทดสอบ...' : 'ทดสอบการเชื่อมต่อ'}
+                      </button>
+                    </div>
                     
                     <p className="text-[10px] text-gray-400 mt-2">
                       💡 หากต้องการยกเลิกและปิดการทำงานของ AI จริง ให้เว้นช่องว่างไว้แล้วกดบันทึก ระบบจะปรับกลับไปใช้ AI OCR แบบจำลองให้โดยอัตโนมัติ
