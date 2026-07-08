@@ -1,6 +1,5 @@
-import { PrismaClient, AuditIssue } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { AuditIssue } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
 
 export interface RuleIssue {
   issueCode: string;

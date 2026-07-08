@@ -781,7 +781,7 @@ export default function App() {
             {/* System Status Light */}
             <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-200">
               <span className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse" />
-              <span>ระบบออนไลน์ (SQLite)</span>
+              <span>ระบบออนไลน์ (PostgreSQL)</span>
             </div>
 
             {/* Date text */}

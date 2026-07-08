@@ -38,9 +38,6 @@ export async function POST(req: NextRequest) {
       category.toLowerCase()
     );
 
-    // Create folder structure if it doesn't exist
-    await fs.mkdir(uploadDir, { recursive: true });
-
     // File Extension & Custom automatic naming
     const originalExt = file.name.split('.').pop() || '';
     let finalFileName = file.name;
@@ -56,13 +53,22 @@ export async function POST(req: NextRequest) {
       finalFileName = `${docDateStr}_SCM_CREDIT.${originalExt}`;
     }
 
-    const finalFilePath = path.join(uploadDir, finalFileName);
-    
-    // Save to Disk
-    await fs.writeFile(finalFilePath, buffer);
-
     // Web-accessible preview path
-    const previewUrl = `/uploads/siamclassic/${year}/${month}/${date}/${category.toLowerCase()}/${finalFileName}`;
+    let previewUrl = `/uploads/siamclassic/${year}/${month}/${date}/${category.toLowerCase()}/${finalFileName}`;
+
+    try {
+      // Create folder structure if it doesn't exist
+      await fs.mkdir(uploadDir, { recursive: true });
+      
+      const finalFilePath = path.join(uploadDir, finalFileName);
+      
+      // Save to Disk
+      await fs.writeFile(finalFilePath, buffer);
+    } catch (writeError) {
+      console.warn('[Upload Route] Read-only filesystem detected on Serverless environment. Falling back to base64 data URL for preview.', writeError);
+      const base64Data = buffer.toString('base64');
+      previewUrl = `data:${file.type};base64,${base64Data}`;
+    }
 
     return NextResponse.json({
       success: true,
