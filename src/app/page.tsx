@@ -358,8 +358,8 @@ export default function App() {
       setUploadingProgress(prev => ({ ...prev, [categoryCode]: 100 }));
       
       setUploadedFiles(prev => {
-        const filtered = prev.filter(f => f.categoryCode !== categoryCode);
-        return [...filtered, {
+        return [...prev, {
+          id: `file_${Date.now()}_${Math.random()}`,
           categoryCode,
           fileName: data.fileName,
           fileSize: data.fileSize,
@@ -377,8 +377,23 @@ export default function App() {
 
   const handleFileDrop = (categoryCode: string, e: React.DragEvent) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      triggerFileUpload(categoryCode, e.dataTransfer.files[0]);
+    if (e.dataTransfer.files) {
+      Array.from(e.dataTransfer.files).forEach(f => {
+        triggerFileUpload(categoryCode, f);
+      });
+    }
+  };
+
+  const handlePaste = async (categoryCode: string, e: React.ClipboardEvent) => {
+    const items = e.clipboardData.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image') !== -1) {
+        const file = items[i].getAsFile();
+        if (file) {
+          const pastedFile = new File([file], `pasted_image_${Date.now()}.png`, { type: 'image/png' });
+          triggerFileUpload(categoryCode, pastedFile);
+        }
+      }
     }
   };
 
@@ -1053,7 +1068,7 @@ export default function App() {
                   { code: 'RECEIVABLE', name: 'หมวดที่ 3: รายงานรับชำระหนี้', desc: 'รายงานเก็บเงินลูกหนี้ประจำวัน (XLSX, CSV, PDF, รูปภาพ)', accept: '.pdf,.png,.jpg,.jpeg,.xlsx,.xls,.csv' },
                   { code: 'CREDIT', name: 'หมวดที่ 4: รายงานเครดิต', desc: 'รายงานการเปิดบัญชีเชื่อและวงเงินเครดิต (XLSX, CSV, PDF, รูปภาพ)', accept: '.pdf,.png,.jpg,.jpeg,.xlsx,.xls,.csv' }
                 ].map((cat) => {
-                  const file = uploadedFiles.find(f => f.categoryCode === cat.code);
+                  const catFiles = uploadedFiles.filter(f => f.categoryCode === cat.code);
                   const progress = uploadingProgress[cat.code] || 0;
 
                   return (
@@ -1061,49 +1076,60 @@ export default function App() {
                       key={cat.code}
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => handleFileDrop(cat.code, e)}
-                      className={`border-2 border-dashed rounded-xl p-5 flex flex-col items-center justify-center transition-all ${
-                        file 
-                          ? 'border-emerald-300 bg-emerald-50 bg-opacity-30' 
+                      onPaste={(e) => handlePaste(cat.code, e)}
+                      tabIndex={0}
+                      className={`border-2 border-dashed rounded-xl p-5 flex flex-col items-center justify-center transition-all focus:ring-2 focus:ring-primary-brick focus:outline-none ${
+                        catFiles.length > 0
+                          ? 'border-emerald-300 bg-emerald-50 bg-opacity-10' 
                           : 'border-border-brick hover:border-primary-brick hover:bg-warm-gray hover:bg-opacity-10'
                       }`}
                     >
-                      <FileUp className={file ? 'text-emerald-500' : 'text-gray-400'} size={32} />
+                      <FileUp className={catFiles.length > 0 ? 'text-emerald-500' : 'text-gray-400'} size={32} />
                       <span className="font-bold text-sm text-text-dark mt-2">{cat.name}</span>
                       <span className="text-[10px] text-gray-500 text-center mt-1 max-w-[200px]">{cat.desc}</span>
+                      <span className="text-[9px] text-gray-400 mt-1 text-center">💡 ลากวาง หรือคลิกที่นี่แล้วกด Ctrl+V เพื่อวางภาพ</span>
 
-                      {!file ? (
-                        <div className="mt-4">
-                          <label className="bg-white border border-border-brick hover:border-primary-brick text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm cursor-pointer hover:bg-light-cream transition-colors text-text-dark">
-                            เลือกไฟล์
-                            <input
-                              type="file"
-                              accept={cat.accept}
-                              className="hidden"
-                              onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                  triggerFileUpload(cat.code, e.target.files[0]);
-                                }
-                              }}
-                            />
-                          </label>
-                          {progress > 0 && progress < 100 && (
-                            <div className="w-32 bg-gray-200 rounded-full h-1.5 mt-3">
-                              <div className="bg-primary-brick h-1.5 rounded-full" style={{ width: `${progress}%` }} />
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="mt-3 w-full bg-white p-2 rounded-lg border flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2 truncate pr-2">
-                            <CheckCircle2 className="text-emerald-500 shrink-0" size={14} />
-                            <span className="font-mono text-emerald-800 truncate font-medium">{file.fileName}</span>
+                      <div className="mt-4 flex flex-col items-center">
+                        <label className="bg-white border border-border-brick hover:border-primary-brick text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm cursor-pointer hover:bg-light-cream transition-colors text-text-dark">
+                          เลือกไฟล์
+                          <input
+                            type="file"
+                            multiple
+                            accept={cat.accept}
+                            className="hidden"
+                            onChange={(e) => {
+                              if (e.target.files) {
+                                Array.from(e.target.files).forEach(f => {
+                                  triggerFileUpload(cat.code, f);
+                                });
+                              }
+                            }}
+                          />
+                        </label>
+                        {progress > 0 && progress < 100 && (
+                          <div className="w-32 bg-gray-200 rounded-full h-1.5 mt-3">
+                            <div className="bg-primary-brick h-1.5 rounded-full" style={{ width: `${progress}%` }} />
                           </div>
-                          <button 
-                            onClick={() => setUploadedFiles(prev => prev.filter(f => f.categoryCode !== cat.code))}
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            <X size={14} />
-                          </button>
+                        )}
+                      </div>
+
+                      {/* Render uploaded files list */}
+                      {catFiles.length > 0 && (
+                        <div className="mt-4 w-full space-y-1.5 border-t pt-3">
+                          {catFiles.map((file: any, fIdx: number) => (
+                            <div key={file.id || fIdx} className="bg-white p-2 rounded-lg border flex items-center justify-between text-xs">
+                              <div className="flex items-center gap-2 truncate pr-2">
+                                <CheckCircle2 className="text-emerald-500 shrink-0" size={14} />
+                                <span className="font-mono text-emerald-800 truncate font-medium">{file.fileName}</span>
+                              </div>
+                              <button 
+                                onClick={() => setUploadedFiles(prev => prev.filter(f => f.id !== file.id && f.fileName !== file.fileName))}
+                                className="text-red-500 hover:text-red-700 font-bold px-1"
+                              >
+                                ลบ
+                              </button>
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>
