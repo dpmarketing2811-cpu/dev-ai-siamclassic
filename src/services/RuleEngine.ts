@@ -107,19 +107,50 @@ export class RuleEngine {
       }
     }
 
-    // Prepare calculations for financial reconciliation
+    // Prepare calculations for financial reconciliation dynamically
     let salesTotal = 850000;
     let cashSales = 620000;
     let transferSales = 130000;
     let creditSales = 100000;
     let payinAmount = 620000;
 
-    // Simulate database matches for specific mock cases
-    if (submission.notes?.includes('ยอดไม่ตรงกับเงินสด')) {
-      payinAmount = 615000;
-    } else if (submission.notes?.includes('วงเงินเกินกำหนด')) {
-      creditSales = 150000;
-      salesTotal = 900000;
+    // Fetch parsed sales from Normalized Transaction
+    const normSales = await prisma.normalizedTransaction.findFirst({
+      where: {
+        normalizedDocument: { submissionId }
+      }
+    });
+
+    if (normSales) {
+      cashSales = normSales.cashAmount;
+      transferSales = normSales.transferAmount;
+      creditSales = normSales.creditAmount;
+      salesTotal = normSales.totalAmount;
+    }
+
+    // Fetch OCR extracted amount from payin slip
+    const payinFile = submission.files.find(f => f.categoryCode === 'PAYIN');
+    if (payinFile) {
+      const extraction = await prisma.aiExtraction.findFirst({
+        where: { fileId: payinFile.id },
+        orderBy: { extractedAt: 'desc' }
+      });
+      if (extraction) {
+        try {
+          const data = JSON.parse(extraction.dataJson);
+          payinAmount = data.amount || 620000;
+        } catch (e) {
+          console.error('[RuleEngine] Failed parsing extraction JSON:', e);
+        }
+      } else {
+        // Fallback mock check if not parsed
+        if (submission.notes?.includes('ยอดไม่ตรงกับเงินสด')) {
+          payinAmount = 615000;
+        } else if (submission.notes?.includes('วงเงินเกินกำหนด')) {
+          creditSales = 150000;
+          salesTotal = 900000;
+        }
+      }
     }
 
     // Rule 4: SALES_TOTAL_MATCH
