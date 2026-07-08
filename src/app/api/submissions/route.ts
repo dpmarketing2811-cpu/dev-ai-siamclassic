@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { seedDatabase } from '@/utils/seeder';
 
 export async function GET(req: NextRequest) {
   try {
-    const submissions = await prisma.dailySubmission.findMany({
+    let submissions = await prisma.dailySubmission.findMany({
       orderBy: { documentDate: 'desc' },
       include: {
         files: true,
@@ -11,6 +12,22 @@ export async function GET(req: NextRequest) {
         riskScores: true
       }
     });
+
+    if (submissions.length === 0) {
+      console.log('[API Submissions] No submissions found in database. Running auto-seeder...');
+      await seedDatabase();
+      
+      // Fetch again after seeding
+      submissions = await prisma.dailySubmission.findMany({
+        orderBy: { documentDate: 'desc' },
+        include: {
+          files: true,
+          auditIssues: true,
+          riskScores: true
+        }
+      });
+    }
+
     return NextResponse.json(submissions);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

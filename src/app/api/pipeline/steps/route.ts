@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { exec } from 'child_process';
-import path from 'path';
+import { seedDatabase } from '@/utils/seeder';
 
 export async function GET(req: NextRequest) {
   try {
@@ -70,22 +69,7 @@ export async function POST(req: NextRequest) {
     const { action } = await req.json();
 
     if (action === 'seed') {
-      console.log('[API] Triggering database seeding process...');
-      
-      const seedScriptPath = path.join(process.cwd(), 'prisma', 'seed.js');
-      
-      await new Promise<void>((resolve, reject) => {
-        exec(`node "${seedScriptPath}"`, (error, stdout, stderr) => {
-          if (error) {
-            console.error(`[Seed Process Error]`, error);
-            console.error(stderr);
-            reject(error);
-          } else {
-            console.log(stdout);
-            resolve();
-          }
-        });
-      });
+      await seedDatabase();
 
       return NextResponse.json({ success: true, message: 'Database reseeded successfully.' });
     }

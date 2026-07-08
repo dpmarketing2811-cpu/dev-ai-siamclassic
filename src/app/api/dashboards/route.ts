@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { seedDatabase } from '@/utils/seeder';
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const dashboardType = searchParams.get('type') || 'ceo'; // ceo, developer, accounting
+
+    // Auto-seed if database is empty
+    const submissionCount = await prisma.dailySubmission.count();
+    if (submissionCount === 0) {
+      console.log('[API Dashboard] Empty database detected. Seeding mockup data...');
+      await seedDatabase();
+    }
 
     if (dashboardType === 'ceo') {
       // 1. Core Financial Calculations (aggregate last 30 days)
